@@ -184,37 +184,21 @@ class _Renderer:
     @classmethod
     def from_dict(cls, d: Mapping) -> _Renderer:
         """Instantiate a new renderer from a dictionary of instructions."""
-        # raise error if invalid
-        _validate_renderer(d)
-
         pkg_manager = d["pkg_manager"]
-        users = d.get("existing_users", None)
-
-        # create new renderer object
-        renderer = cls(pkg_manager=pkg_manager, users=users)
-
-        for mapping in d["instructions"]:
-            method_or_template = mapping["name"]
-            kwds = mapping["kwds"]
-            this_instance_method = getattr(renderer, method_or_template, None)
-            # Method exists and is something like 'copy', 'env', 'run', etc.
-            if this_instance_method is not None:
-                try:
-                    this_instance_method(**kwds)
-                except Exception as e:
-                    raise RendererError(
-                        f"Error on step '{method_or_template}'. Please see the"
-                        " traceback above for details."
-                    ) from e
-            # This is actually a template.
-            else:
-                try:
-                    renderer.add_registered_template(method_or_template, **kwds)
-                except TemplateError as e:
-                    raise RendererError(
-                        f"Error on template '{method_or_template}'. Please see above"
-                        " for more information."
-                    ) from e
+        existing_users = set(d.get("existing_users", ["root"]))
+    
+        # Create new instance of the same class
+        renderer = cls(pkg_manager=pkg_manager, users=existing_users)
+    
+        # Replay all instructions
+        for instruction in d.get("instructions", []):
+            method_name = instruction["name"]
+            kwds = instruction["kwds"]
+        
+            # Get the method and call it with the saved arguments
+            method = getattr(renderer, method_name)
+            method(**kwds)
+    
         return renderer
 
     def render(self) -> str:
