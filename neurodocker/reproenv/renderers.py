@@ -518,10 +518,6 @@ class DockerRenderer(_Renderer):
     @_log_instruction
     def from_(self, base_image: str, as_: str = None) -> DockerRenderer:
         """Add a Dockerfile `FROM` instruction."""
-        if as_ is None:
-            s = "FROM " + base_image
-        else:
-            s = f"FROM {base_image} AS {as_}"
         self._parts.append(s)
         return self
 
