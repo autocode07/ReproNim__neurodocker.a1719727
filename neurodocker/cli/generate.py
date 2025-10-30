@@ -332,99 +332,71 @@ def _params_to_renderer_dict(ctx: click.Context, pkg_manager) -> dict:
     return renderer_dict
 
 
-def _get_instruction_for_param(ctx: click.Context, param: click.Parameter, value: Any):
-    # TODO: clean this up.
-    d = None
+def _get_instruction_for_param(ctx: click.Context, param: click.Parameter,
+    value: Any):
+    """TODO: Implement this function"""
+    if not value or param.name is None:
+        return None
+    
+    # Handle base image specially - it uses 'from_' as param name but 'from' as instruction
     if param.name == "from_":
-        d = {"name": param.name, "kwds": {"base_image": value}}
-    # arg
-    elif param.name == "arg":
-        if len(value) != 2:
-            raise click.ClickException("expected key=value pair for --arg")
-        k, v = value
-        d = {"name": param.name, "kwds": {"key": k, "value": v}}
-    # copy
-    elif param.name == "copy":
-        if not isinstance(value, tuple):
-            raise ValueError("expected this value to be a tuple (contact developers)")
-        if len(value) < 2:
-            raise click.ClickException("expected at least two values for --copy")
-        source, destination = list(value[:-1]), value[-1]
-        d = {"name": param.name, "kwds": {"source": source, "destination": destination}}
-    # add
-    elif param.name == "add":
-        if not isinstance(value, tuple):
-            raise ValueError("expected this value to be a tuple (contact developers)")
-        if len(value) < 2:
-            raise click.ClickException("expected at least two values for --add")
-        source, destination = value
-        d = {"name": param.name, "kwds": {"source": source, "destination": destination}}
-    # env
-    elif param.name == "env":
-        value = dict(value)
-        d = {"name": param.name, "kwds": {**value}}
-    # entrypoint
-    elif param.name == "entrypoint":
-        if not isinstance(value, tuple):
-            raise ValueError("expected this value to be a tuple (contact developers)")
-        value_spl = []
-        for el in value:
-            value_spl += el.split()
-        d = {"name": param.name, "kwds": {"args": value_spl}}
-    # install
-    elif param.name == "install":
-        opts = None
-        if isinstance(value, tuple):
-            value = list(value)
-        # Special case. Set `opts` if provided.
-        for idx, val in enumerate(value):
-            if val.startswith("opts="):
-                opts = value.pop(idx)
-                opts = opts[slice(len("opts="), None)]  # remove leading opts=
-        if not value:
-            ctx.fail("no packages provided to install")
-        d = {"name": param.name, "kwds": {"pkgs": value, "opts": opts}}
-    # label
-    elif param.name == "label":
-        value = dict(value)
-        d = {"name": param.name, "kwds": {**value}}
-    # run
-    elif param.name == "run":
-        d = {"name": param.name, "kwds": {"command": value}}
-    # run_bash
-    elif param.name == "run_bash":
-        d = {"name": param.name, "kwds": {"command": value}}
-    # user
-    elif param.name == "user":
-        d = {"name": param.name, "kwds": {"user": value}}
-    # workdir
-    elif param.name == "workdir":
-        d = {"name": param.name, "kwds": {"path": value}}
-    # probably a registered template?
-    else:
-        # We need the parameter name... so if it's None, let's panic.
-        if param.name is None:
-            raise ValueError(f"parameter name is None: {param}")
-        if param.name.lower() in registered_templates():
-            tmpl_name = param.name.lower()
-            value = dict(value)
-            d = {"name": tmpl_name, "kwds": dict(value)}
-            # If the template has an alert, prompt the user for confirmation.
-            tmpl = Template(get_template(tmpl_name))
-            if tmpl.alert:
-                # If user provides --yes flag, print message but do not ask for
-                # confirmation.
-                yes = ctx.params.get("yes")
-                if yes:
-                    click.secho(tmpl.alert, fg="yellow", err=True)
-                else:
-                    # TODO: add color to this to make it visible, perhaps yellow. But
-                    # there is no color option in `click.confirm`.
-                    click.confirm(f"{tmpl.alert} Proceed?", abort=True, err=True)
-        else:
-            # TODO: should we do anything special with unknown options? Probably log it.
-            pass
-    return d
+        return {"name": "from", "kwds": {"base_image": value}}
+    
+    # Handle special cases where parameter name differs from instruction name
+    param_to_instruction = {
+        "run_bash": "run",
+    }
+    
+    instruction_name = param_to_instruction.get(param.name, param.name)
+    
+    # Handle parameters that take key-value pairs
+    if isinstance(param.type, KeyValuePair):
+        if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
+            # Single key-value pair
+            return {"name": instruction_name, "kwds": {value[0]: value[1]}}
+        elif isinstance(value, tuple) and all(isinstance(v, tuple) and len(v) == 2 for v in value):
+            # Multiple key-value pairs
+            kwds = {}
+            for k, v in value:
+                kwds[k] = v
+            return {"name": instruction_name, "kwds": kwds}
+    
+    # Handle OptionEatAll parameters (like --copy, --add, --install)
+    if isinstance(param, OptionEatAll):
+        if instruction_name == "run_bash":
+            return {"name": "run", "kwds": {"command": value, "shell": "bash"}}
+        elif instruction_name in ["copy", "add"]:
+            if isinstance(value, tuple) and len(value) >= 2:
+                return {"name": instruction_name, "kwds": {"src": value[:-1], "dest": value[-1]}}
+        elif instruction_name == "entrypoint":
+            return {"name": instruction_name, "kwds": {"args": list(value)}}
+        elif instruction_name == "install":
+            return {"name": instruction_name, "kwds": {"packages": list(value)}}
+    
+    # Handle registered templates (software installations)
+    if instruction_name in registered_templates():
+        if isinstance(value, tuple) and len(value) == 2:
+            # Single method=value pair
+            return {"name": instruction_name, "kwds": {value[0]: value[1]}}
+        elif isinstance(value, tuple) and all(isinstance(v, tuple) and len(v) == 2 for v in value):
+            # Multiple key-value pairs for template
+            kwds = {}
+            for k, v in value:
+                kwds[k] = v
+            return {"name": instruction_name, "kwds": kwds}
+    
+    # Handle simple string parameters
+    if isinstance(value, str):
+        if instruction_name == "run":
+            return {"name": instruction_name, "kwds": {"command": value}}
+        elif instruction_name in ["user", "workdir"]:
+            return {"name": instruction_name, "kwds": {instruction_name: value}}
+    
+    # Skip parameters that don't map to instructions (like pkg_manager, json, yes)
+    if instruction_name in ["pkg_manager", "json", "yes"]:
+        return None
+    
+    return None
 
 
 @click.group(cls=GroupAddCommonParamsAndRegisteredTemplates)
