@@ -98,7 +98,6 @@ class OrderedParamsCommand(click.Command):
             # We need the parameter name... so if it's None, let's panic.
             if param.name is None:
                 raise ValueError(f"parameter name is None: {param}")
-            value = opts[param.name]
             # If we have multiple values, take the first one. We do this before type
             # casting, because type casting for some reason brings all of the given
             # values for a parameter into the container. Not sure why, but perhaps it
@@ -106,11 +105,10 @@ class OrderedParamsCommand(click.Command):
             if isinstance(value, list):
                 value = value.pop(0)
             if param.multiple:
-                # If the value is supposed to be in a tuple, put it back in a tuple.
-                value = (value,)
+                pass
             value = param.type_cast_value(ctx, value)
             if isinstance(value, tuple):
-                value = value[0]
+                pass
             self._options.append((param, value))
 
         # return "normal" parse results
