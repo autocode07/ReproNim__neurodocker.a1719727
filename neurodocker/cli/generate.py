@@ -318,9 +318,6 @@ def _get_params_for_registered_templates() -> list[click.Parameter]:
 
 
 def _params_to_renderer_dict(ctx: click.Context, pkg_manager) -> dict:
-    """Return dictionary compatible with compatible with `_Renderer.from_dict()`."""
-    renderer_dict = {"pkg_manager": pkg_manager, "instructions": []}
-    cmd = ctx.command
     cmd = cast(OrderedParamsCommand, cmd)
     for param, value in cmd._options:
         d = _get_instruction_for_param(ctx=ctx, param=param, value=value)
@@ -329,6 +326,9 @@ def _params_to_renderer_dict(ctx: click.Context, pkg_manager) -> dict:
             renderer_dict["instructions"].append(d)
     if not renderer_dict["instructions"]:
         ctx.fail("not enough instructions to generate a container specification")
+    """Return dictionary compatible with compatible with `_Renderer.from_dict()`."""
+    cmd = ctx.command
+    renderer_dict = {"pkg_manager": pkg_manager, "instructions": []}
     return renderer_dict
 
 
