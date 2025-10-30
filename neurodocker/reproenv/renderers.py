@@ -577,7 +577,7 @@ class DockerRenderer(_Renderer):
         return self
 
 
-class SingularityRenderer(_Renderer):
+class SingularityRenderer():
     def __init__(
         self, pkg_manager: pkg_managers_type, users: Optional[set[str]] = None
     ) -> None:
