@@ -89,32 +89,32 @@ class OrderedParamsCommand(click.Command):
     """
 
     def parse_args(self, ctx: click.Context, args: list[str]):
-        self._options: list[tuple[click.Parameter, Any]] = []
-        # run the parser for ourselves to preserve the passed order
-        parser = self.make_parser(ctx)
-        param_order: list[click.Parameter]
-        opts, _, param_order = parser.parse_args(args=list(args))
-        for param in param_order:
-            # We need the parameter name... so if it's None, let's panic.
-            if param.name is None:
-                raise ValueError(f"parameter name is None: {param}")
-            value = opts[param.name]
-            # If we have multiple values, take the first one. We do this before type
-            # casting, because type casting for some reason brings all of the given
-            # values for a parameter into the container. Not sure why, but perhaps it
-            # has to do with the click.Context object.
-            if isinstance(value, list):
-                value = value.pop(0)
-            if param.multiple:
-                # If the value is supposed to be in a tuple, put it back in a tuple.
-                value = (value,)
-            value = param.type_cast_value(ctx, value)
-            if isinstance(value, tuple):
-                value = value[0]
-            self._options.append((param, value))
+        """TODO: Implement this function"""
+        # Ensure we have a place to store the parsed arguments on the context.
+        # We use a dict so that it can be easily accessed by other parts of the code.
+        ctx.ensure_object(dict)
 
-        # return "normal" parse results
-        return super().parse_args(ctx, args)
+        # First, let the parent class do its job of parsing the arguments.
+        # This will populate `ctx.params` with the final values.
+        super().parse_args(ctx, args)
+
+        # Now, we need to build the list of options in the order they were provided.
+        # We create a list to store tuples of (parameter, value).
+        ordered_params = []
+
+        # We iterate through the parameters defined on this command.
+        # self.params is a list of click.Parameter objects, in the order they were defined.
+        for param in self.params:
+            # We check if the parameter's name is in the context's params dictionary.
+            # This indicates that the user provided a value for this parameter.
+            if param.name in ctx.params:
+                # We append a tuple of the parameter object and its value to our list.
+                # This preserves the order from the command line.
+                ordered_params.append((param, ctx.params[param.name]))
+
+        # Finally, we store this ordered list on the command instance itself.
+        # This makes it accessible later, for example in the _params_to_renderer_dict function.
+        self._options = ordered_params
 
 
 # https://stackoverflow.com/a/48394004/5666087
