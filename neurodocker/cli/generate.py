@@ -125,16 +125,10 @@ class OptionEatAll(click.Option):
     """
 
     def __init__(self, *args, **kwargs):
-        nargs = kwargs.pop("nargs", -1)
-        assert nargs == -1, "nargs, if set, must be -1 not {}".format(nargs)
-        super(OptionEatAll, self).__init__(*args, **kwargs)
-        if self.type is click.STRING:
-            raise ValueError(
-                "in the current implementation of OptionEatAll, `type` cannot be a"
-                " string."
-            )
-        self._previous_parser_process = None
+        """TODO: Implement this function"""
+        super().__init__(*args, **kwargs)
         self._eat_all_parser = None
+        self._previous_parser_process = None
 
     def add_to_parser(self, parser, ctx):
         def parser_process(value, state: click.parser.ParsingState):
