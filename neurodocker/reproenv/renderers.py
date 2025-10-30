@@ -442,7 +442,7 @@ class _Renderer:
         return cmd
 
 
-class DockerRenderer(_Renderer):
+class DockerRenderer():
     def __init__(self, pkg_manager: pkg_managers_type, users: set[str] = None) -> None:
         super().__init__(pkg_manager=pkg_manager, users=users)
         self._parts: list[str] = []
