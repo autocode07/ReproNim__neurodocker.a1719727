@@ -335,34 +335,28 @@ class _Renderer:
 
         return self
 
-    def add_registered_template(
-        self, name: str, method: installation_methods_type = None, **kwds
-    ) -> _Renderer:
-        # Template was validated at registration time.
-        template_dict = _TemplateRegistry.get(name)
-
-        # By default, prefer 'binaries', but use 'source' if 'binaries' is not defined.
-        # TODO: should we require user to provide method?
-        if method is None:
-            method = "binaries" if "binaries" in template_dict else "source"
-        if method not in template_dict:
-            raise RendererError(
-                f"Installation method '{method}' not defined for template '{name}'."
-                " Options are '{}'.".format("', '".join(template_dict.keys()))
-            )
-
-        binaries_kwds = source_kwds = None
-        if method == "binaries":
-            binaries_kwds = kwds
-        elif method == "source":
-            source_kwds = kwds
-
-        template = Template(
-            template=template_dict, binaries_kwds=binaries_kwds, source_kwds=source_kwds
-        )
-
-        self.add_template(template=template, method=method)
-        return self
+    def add_registered_template(self, name: str, method: installation_methods_type=None, **kwds) -> _Renderer:
+        """Add a registered template to the renderer by name.
+    
+        Parameters
+        ----------
+        name : str
+            The name of the registered template to add.
+        method : str
+            The method to use to install the software described in the template.
+        **kwds
+            Keyword arguments to pass to the template constructor.
+        """
+        # Get the template from the registry
+        template_cls = _TemplateRegistry.get_template(name)
+        if template_cls is None:
+            raise TemplateError(f"Template '{name}' is not registered.")
+    
+        # Create template instance with provided kwargs
+        template = template_cls(**kwds)
+    
+        # Add the template using the existing add_template method
+        return self.add_template(template, method)
 
     def arg(self, key: str, value: str = None):
         raise NotImplementedError()
