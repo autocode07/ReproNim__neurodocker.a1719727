@@ -103,10 +103,6 @@ def _log_instruction(func: Callable):
         # allow for None values.
         # TODO: consider this further...
         sig = inspect.signature(func)
-
-        # We could apply defaults with `bargs.apply_defaults()` but we do not because
-        # many defaults are None and the renderer schema does not support null values.
-        bargs = sig.bind(self, *args, **kwds)
         # self is not an argument in the spec, but it is present because these are
         # instance methods.
         del bargs.arguments["self"]
