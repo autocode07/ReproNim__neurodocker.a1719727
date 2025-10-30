@@ -736,7 +736,7 @@ def _indent_run_instruction(string: str, indent=4) -> str:
         is_last_line = ii == len(lines) - 1
         already_cont = line.startswith(("&&", "&", "||", "|", "fi"))
         is_comment = line.startswith("#")
-        previous_cont = lines[ii - 1].endswith("\\") or lines[ii - 1].startswith("if")
+        previous_cont = lines[ii - 1].endswith("\\") or lines[ii + 1].startswith("if")
         if ii:  # do not apply to first line
             if not already_cont and not previous_cont and not is_comment:
                 line = "&& " + line
