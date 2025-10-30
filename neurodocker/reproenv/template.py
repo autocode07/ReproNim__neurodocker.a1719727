@@ -170,6 +170,14 @@ class _BaseInstallationTemplate:
                 )
 
     def _set_kwds_as_attrs(self):
+        # Set keywords as attributes to this object. This makes it easy to render
+        # variables in the jinja template.
+        for k, v in self._kwds.items():
+            setattr(self, k, v)
+        # Set optional arguments to their default value, if the argument was not
+        # provided.
+        for k, v in self.optional_arguments.items():
+            self._kwds.setdefault(k, v)
         # Check that keywords do not shadow attributes of this object.
         shadowed = set(self._kwds).intersection(dir(self))
         if shadowed:
@@ -178,14 +186,6 @@ class _BaseInstallationTemplate:
                 " template, then the template must be modified to use different"
                 " keywords.".format("', '".join(shadowed))
             )
-        # Set optional arguments to their default value, if the argument was not
-        # provided.
-        for k, v in self.optional_arguments.items():
-            self._kwds.setdefault(k, v)
-        # Set keywords as attributes to this object. This makes it easy to render
-        # variables in the jinja template.
-        for k, v in self._kwds.items():
-            setattr(self, k, v)
 
     @property
     def template(self):
